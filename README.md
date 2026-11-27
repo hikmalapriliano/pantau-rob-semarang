@@ -1,36 +1,78 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PantauRob • Semarang & Demak
 
-## Getting Started
+Aplikasi web berbasis **Next.js** untuk memantau prakiraan pasang surut air laut, potensi banjir rob, dan radar aktivitas ikan di perairan pesisir **Semarang–Demak**.
 
-First, run the development server:
+Perhitungan dan penyajian data dikalibrasi mengikuti acuan **Stasiun Meteorologi Maritim Tanjung Emas (BMKG)** dengan garis tengah **Mean Sea Level (MSL) = 0.6**.
+
+---
+
+## Fitur Utama
+
+* **Grafik Pasang Surut 24 Jam (Skala MSL BMKG):** Visualisasi batang per jam (`01:00` – `24:00 WIB`) dengan indikator batas **Mean Sea Level (0.6)**, penanda otomatis status **AMAN (`< 0.85`)**, **SIAGA (`0.85–0.99`)**, dan **WASPADA ROB (`≥ 1.0`)**, serta panel inspeksi interaktif per jam.
+* **Model Konstanta Harmonik Tanjung Emas:** Menggunakan konstanta harmonik astronomi utama ($K_1, O_1, P_1, M_2, S_2$) yang dikalibrasi ke datum Pelabuhan Tanjung Emas untuk proyeksi otomatis hingga **30 hari ke depan** tanpa bergantung pada API berbayar.
+* **Radar Aktivitas Ikan & Jam Potensial Mancing:** Menganalisis laju pergerakan arus pasang naik dan surut turun tiap jam untuk menentukan kategori **Sangat Aktif (Jam Gacor)**, **Aktif**, dan **Pasif (Air Mati / *Slack Tide*)**.
+* **Navigasi Jadwal Mingguan:** Kartu ringkasan 7 hari dengan tombol geser antar-minggu (`-1 Minggu` / `+1 Minggu`) hingga 30 hari penuh.
+* **Smart Import Tabel 30 Hari:** Mendukung impor data eksternal (format tanggal teks maupun CSV) dengan kalibrasi otomatis datum MSL dan penyimpanan lokal di browser (`localStorage`).
+* **Mobile-First Responsive:** Tata letak penuh 24 jam yang tetap terbaca jelas di layar ponsel tanpa perlu geser horizontal.
+
+---
+
+## Teknologi yang Digunakan
+
+* **Framework:** Next.js (App Router) & React
+* **Bahasa:** TypeScript
+* **Styling:** Tailwind CSS
+* **Visualisasi Data:** Recharts
+* **Ikon:** Lucide React
+
+---
+
+## Cara Menjalankan di Lokal
+
+1. **Clone repository:**
+
+```bash
+git clone https://github.com/hikmalapriliano/pantau-rob-semarang.git
+cd pantau-rob-semarang
+```
+
+2. **Install dependencies:**
+
+```bash
+npm install
+```
+
+3. **Jalankan server development:**
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+4. Buka `http://localhost:3000` di browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Struktur Proyek
 
-## Learn More
+```text
+src/
+├── app/
+│   ├── api/tides/route.ts       # Endpoint opsional parser data tabel
+│   └── page.tsx                 # Halaman utama dashboard & manajemen state
+├── components/
+│   ├── HourlyChart.tsx          # Grafik batang 24 jam & radar aktivitas ikan
+│   ├── ImportModal.tsx          # Modal import jadwal pasang surut manual
+│   └── WeeklyStrip.tsx          # Navigasi jadwal mingguan 7 hari
+├── lib/
+│   ├── tideApi.ts               # Kalkulator konstanta harmonik Tanjung Emas
+│   └── tideParser.ts            # Parser & interpolasi data tabel 30 hari
+└── types/
+    └── tide.ts                  # Definisi tipe data TypeScript
+```
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Catatan Penggunaan
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+* Data prakiraan otomatis dalam aplikasi ini berfungsi sebagai **acuan perencanaan jangka menengah** (mingguan hingga bulanan) berdasarkan konstanta astronomi.
+* Untuk kepastian kondisi lapangan menjelang hari-H (**H-1**), tetap disarankan mencocokkan dengan rilis harian resmi dari **BMKG Maritim Tanjung Emas Semarang** yang memperhitungkan faktor angin dan cuaca aktual.
