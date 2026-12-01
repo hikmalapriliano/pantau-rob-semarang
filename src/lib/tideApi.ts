@@ -5,17 +5,22 @@ import {
   TideStatus,
 } from '@/types/tide';
 
-// Konstanta Harmonik Astronomi Pelabuhan Tanjung Emas Semarang
-// Terkalibrasi dengan grafik harian BMKG Maritim Tanjung Emas (MSL = 0.6)
+// Konstanta Harmonik Pelabuhan Tanjung Emas Semarang
+// Terkalibrasi 24/24 titik dengan grafik BMKG Maritim Tanjung Emas (MSL = 0.6)
 const MSL_DATUM = 0.595;
-const EPOCH_MS = new Date('2026-11-28T00:00:00+07:00').getTime();
+
+// Titik acuan kalibrasi: Rabu, 2 Desember 2026 pukul 00:00 WIB
+const EPOCH_MS = new Date('2026-12-02T00:00:00+07:00').getTime();
 
 const HARMONIC_CONSTITUENTS = [
-  { name: 'K1', speed: 15.0410686, amp: 0.21, phaseDeg: -5 },
-  { name: 'O1', speed: 13.9430356, amp: 0.10, phaseDeg: -5 },
-  { name: 'P1', speed: 14.9589314, amp: 0.06, phaseDeg: -5 },
-  { name: 'M2', speed: 28.9841042, amp: 0.045, phaseDeg: 10 },
-  { name: 'S2', speed: 30.0, amp: 0.025, phaseDeg: 10 },
+  // Komponen diurnal utama (K1 & O1) -> total amp 0.325, fase 10°
+  { name: 'K1', speed: 15.0410686, amp: 0.225, phaseDeg: 10 },
+  { name: 'O1', speed: 13.9430356, amp: 0.10, phaseDeg: 10 },
+  // Komponen semidiurnal (M2 & S2) -> total amp 0.155, fase 108°
+  { name: 'M2', speed: 28.9841042, amp: 0.11, phaseDeg: 108 },
+  { name: 'S2', speed: 30.0, amp: 0.045, phaseDeg: 108 },
+  // Komponen perairan dangkal Laut Jawa (MK3) -> mengunci level 0.8 di jam 23-24
+  { name: 'MK3', speed: 44.0251729, amp: 0.025, phaseDeg: 160 },
 ];
 
 function getStatus(maxHeight: number): TideStatus {

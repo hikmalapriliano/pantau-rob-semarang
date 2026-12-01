@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BarChart,
   Bar,
@@ -24,6 +24,7 @@ import {
   ArrowDownRight,
   Clock,
   Flame,
+  MoveHorizontal,
 } from 'lucide-react';
 
 interface HourlyChartProps {
@@ -33,6 +34,7 @@ interface HourlyChartProps {
 export default function HourlyChart({ day }: HourlyChartProps) {
   const [isMobile, setIsMobile] = useState(false);
   const [selectedHour, setSelectedHour] = useState<number>(1);
+  const chartScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const checkScreen = () => setIsMobile(window.innerWidth < 640);
@@ -54,6 +56,22 @@ export default function HourlyChart({ day }: HourlyChartProps) {
     }
   }, [day]);
 
+  // Otomatis geser scroll grafik di HP agar jam terpilih berada di tengah layar
+  useEffect(() => {
+    const container = chartScrollRef.current;
+    if (!container || window.innerWidth >= 640) return;
+
+    const totalWidth = container.scrollWidth;
+    const viewportWidth = container.clientWidth;
+    const targetCenter = ((selectedHour - 0.5) / 24) * totalWidth;
+    const nextScrollLeft = Math.max(0, targetCenter - viewportWidth / 2);
+
+    container.scrollTo({
+      left: nextScrollLeft,
+      behavior: 'smooth',
+    });
+  }, [selectedHour, day]);
+
   const activePoint: HourlyTidePoint =
     day.hourly.find((h) => h.hour === selectedHour) || day.hourly[0];
 
@@ -62,19 +80,16 @@ export default function HourlyChart({ day }: HourlyChartProps) {
   const statusBadge = {
     ROB: {
       bg: 'bg-rose-50 text-rose-700 border-rose-200 ring-1 ring-rose-500/10',
-      dot: 'bg-rose-500',
       text: 'WASPADA ROB (≥ 1.0)',
       icon: <AlertTriangle className="w-3.5 h-3.5 shrink-0" />,
     },
     SIAGA: {
       bg: 'bg-amber-50 text-amber-800 border-amber-200 ring-1 ring-amber-500/10',
-      dot: 'bg-amber-500',
       text: 'SIAGA PASANG (0.85–0.99)',
       icon: <Info className="w-3.5 h-3.5 shrink-0" />,
     },
     AMAN: {
       bg: 'bg-emerald-50 text-emerald-700 border-emerald-200 ring-1 ring-emerald-500/10',
-      dot: 'bg-emerald-500',
       text: 'AMAN (< 0.85)',
       icon: <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />,
     },
@@ -180,7 +195,7 @@ export default function HourlyChart({ day }: HourlyChartProps) {
               </span>
             </div>
 
-            {/* Pill Inspeksi Jam Aktif (Responsif Mobile & Desktop) */}
+            {/* Pill Inspeksi Jam Aktif */}
             <div className="flex items-center justify-between sm:justify-end gap-2 bg-slate-900 text-white px-3 py-1.5 rounded-xl text-xs">
               <span className="inline-flex items-center gap-1 text-sky-300 font-semibold">
                 <Clock className="w-3.5 h-3.5" />
@@ -204,204 +219,214 @@ export default function HourlyChart({ day }: HourlyChartProps) {
             </div>
           </div>
 
-          {/* Container Chart Fit 100% Width Tanpa Terpotong */}
-          <div className="w-full h-[270px] sm:h-[340px] bg-white rounded-xl border border-slate-200/80 pt-2 pb-1 px-1 sm:px-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={day.hourly}
-                margin={{
-                  top: 20,
-                  right: isMobile ? 4 : 12,
-                  left: isMobile ? -26 : -14,
-                  bottom: 14,
-                }}
-                barCategoryGap={isMobile ? '14%' : '22%'}
-                onClick={(state) => {
-                  if (state && state.activeLabel !== undefined) {
-                    const clickedHour = Number(state.activeLabel);
-                    if (!isNaN(clickedHour)) {
-                      setSelectedHour(clickedHour);
-                    }
-                  }
-                }}
-              >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  vertical={false}
-                  stroke="#e2e8f0"
-                />
-                <XAxis
-                  dataKey="hour"
-                  interval={0}
-                  tickLine={false}
-                  axisLine={{ stroke: '#cbd5e1' }}
-                  tickMargin={5}
-                  tick={(props) => {
-                    const { x, y, payload } = props;
-                    const val = Number(payload.value);
-                    const isSelected = val === selectedHour;
-                    return (
-                      <text
-                        x={x}
-                        y={Number(y) + 8}
-                        textAnchor="middle"
-                        fill={isSelected ? '#0284c7' : '#475569'}
-                        fontSize={isMobile ? 8.5 : 11}
-                        fontWeight={isSelected ? 800 : 500}
-                        className="tabular-nums select-none"
-                      >
-                        {val}
-                      </text>
-                    );
+          {/* Container Chart: Horizontal Scroll Rapi di HP agar Angka Tidak Numpuk */}
+          <div
+            ref={chartScrollRef}
+            className="w-full overflow-x-auto bg-white rounded-xl border border-slate-200/80 pt-2 pb-1"
+          >
+            <div className="min-w-[720px] sm:min-w-full h-[285px] sm:h-[340px] px-2">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={day.hourly}
+                  margin={{
+                    top: 22,
+                    right: 12,
+                    left: -14,
+                    bottom: 14,
                   }}
-                  label={{
-                    value: 'Jam (WIB)',
-                    position: 'insideBottom',
-                    offset: -9,
-                    fill: '#475569',
-                    fontSize: isMobile ? 10 : 12,
-                    fontWeight: 600,
-                  }}
-                />
-                <YAxis
-                  domain={[0, 1.4]}
-                  ticks={[0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4]}
-                  tickFormatter={(val) => val.toFixed(1)}
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{
-                    fontSize: isMobile ? 9 : 11,
-                    fill: '#64748b',
-                    fontWeight: 500,
-                  }}
-                  label={
-                    isMobile
-                      ? undefined
-                      : {
-                          value: 'Skala MSL',
-                          angle: -90,
-                          position: 'insideLeft',
-                          offset: 24,
-                          fill: '#475569',
-                          fontSize: 12,
-                          fontWeight: 600,
-                        }
-                  }
-                />
-                <Tooltip
-                  cursor={{ fill: 'rgba(14, 165, 233, 0.08)' }}
-                  content={({ active, payload }) => {
-                    if (!active || !payload || !payload.length) return null;
-                    const item = payload[0].payload as HourlyTidePoint;
-                    return (
-                      <div className="bg-slate-900 text-white rounded-xl p-3 shadow-xl border border-slate-700 text-xs space-y-1.5">
-                        <div className="flex items-center justify-between gap-4 border-b border-slate-700 pb-1">
-                          <span className="font-bold text-sky-300">
-                            Jam {item.label} WIB
-                          </span>
-                          <span className="font-extrabold text-sm tabular-nums">
-                            {item.height}
-                          </span>
-                        </div>
-                        <p className="text-slate-300">
-                          Status Air:{' '}
-                          <span className="font-semibold text-white">
-                            {item.isRob
-                              ? 'Potensi Rob (≥ 1.0)'
-                              : item.height > 0.6
-                              ? 'Di atas MSL (Pasang)'
-                              : item.height < 0.6
-                              ? 'Di bawah MSL (Surut)'
-                              : 'Tepat di Garis MSL'}
-                          </span>
-                        </p>
-                        <p
-                          className={`font-semibold ${
-                            item.fishActivity === 'SANGAT AKTIF'
-                              ? 'text-emerald-400'
-                              : item.fishActivity === 'AKTIF'
-                              ? 'text-cyan-300'
-                              : 'text-slate-400'
-                          }`}
-                        >
-                          🐟 {item.fishActivity}: {item.fishNote}
-                        </p>
-                      </div>
-                    );
-                  }}
-                />
-                <ReferenceLine
-                  y={0.6}
-                  stroke="#e11d48"
-                  strokeWidth={2}
-                  strokeDasharray="4 3"
-                />
-                <Bar
-                  dataKey="height"
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={20}
-                  className="cursor-pointer"
-                  onClick={(data) => {
-                    const payload = data?.payload as HourlyTidePoint | undefined;
-                    if (payload?.hour) {
-                      setSelectedHour(payload.hour);
+                  barCategoryGap="22%"
+                  onClick={(state) => {
+                    if (state && state.activeLabel !== undefined) {
+                      const clickedHour = Number(state.activeLabel);
+                      if (!isNaN(clickedHour)) {
+                        setSelectedHour(clickedHour);
+                      }
                     }
                   }}
                 >
-                  {day.hourly.map((entry) => {
-                    const isSelected = entry.hour === selectedHour;
-                    let fillColor = '#0284c7'; // Biru maritim default
-                    if (entry.isRob) {
-                      fillColor = isSelected ? '#be123c' : '#f43f5e';
-                    } else if (isSelected) {
-                      fillColor = '#0369a1';
-                    }
-                    return (
-                      <Cell
-                        key={`cell-${entry.hour}`}
-                        fill={fillColor}
-                        stroke={isSelected ? '#0f172a' : 'none'}
-                        strokeWidth={isSelected ? 1.5 : 0}
-                      />
-                    );
-                  })}
-                  <LabelList
-                    dataKey="height"
-                    position="top"
-                    content={(props) => {
-                      const { x = 0, y = 0, width = 0, value, index = 0 } = props;
-                      const point = day.hourly[Number(index)];
-                      const isSelected = point?.hour === selectedHour;
-                      const cx = Number(x) + Number(width) / 2;
-                      const cy = Number(y) - 4;
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="#e2e8f0"
+                  />
+                  <XAxis
+                    dataKey="hour"
+                    interval={0}
+                    tickLine={false}
+                    axisLine={{ stroke: '#cbd5e1' }}
+                    tickMargin={6}
+                    tick={(props) => {
+                      const { x, y, payload } = props;
+                      const val = Number(payload.value);
+                      const isSelected = val === selectedHour;
                       return (
                         <text
-                          x={cx}
-                          y={cy}
-                          fill={
-                            isSelected
-                              ? '#0f172a'
-                              : point?.isRob
-                              ? '#be123c'
-                              : '#334155'
-                          }
+                          x={x}
+                          y={Number(y) + 8}
                           textAnchor="middle"
-                          fontSize={isMobile ? 7.5 : 10.5}
-                          fontWeight={isSelected || point?.isRob ? 800 : 600}
+                          fill={isSelected ? '#0284c7' : '#475569'}
+                          fontSize={11}
+                          fontWeight={isSelected ? 800 : 500}
                           className="tabular-nums select-none"
                         >
-                          {value}
+                          {val}
                         </text>
                       );
                     }}
+                    label={{
+                      value: 'Jam (WIB)',
+                      position: 'insideBottom',
+                      offset: -9,
+                      fill: '#475569',
+                      fontSize: 11,
+                      fontWeight: 600,
+                    }}
                   />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+                  <YAxis
+                    domain={[0, 1.4]}
+                    ticks={[0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4]}
+                    tickFormatter={(val) => val.toFixed(1)}
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{
+                      fontSize: 11,
+                      fill: '#64748b',
+                      fontWeight: 500,
+                    }}
+                    label={{
+                      value: 'Skala MSL',
+                      angle: -90,
+                      position: 'insideLeft',
+                      offset: 24,
+                      fill: '#475569',
+                      fontSize: 11,
+                      fontWeight: 600,
+                    }}
+                  />
+                  <Tooltip
+                    cursor={{ fill: 'rgba(14, 165, 233, 0.08)' }}
+                    content={({ active, payload }) => {
+                      if (!active || !payload || !payload.length) return null;
+                      const item = payload[0].payload as HourlyTidePoint;
+                      return (
+                        <div className="bg-slate-900 text-white rounded-xl p-3 shadow-xl border border-slate-700 text-xs space-y-1.5">
+                          <div className="flex items-center justify-between gap-4 border-b border-slate-700 pb-1">
+                            <span className="font-bold text-sky-300">
+                              Jam {item.label} WIB
+                            </span>
+                            <span className="font-extrabold text-sm tabular-nums">
+                              {item.height}
+                            </span>
+                          </div>
+                          <p className="text-slate-300">
+                            Status Air:{' '}
+                            <span className="font-semibold text-white">
+                              {item.isRob
+                                ? 'Potensi Rob (≥ 1.0)'
+                                : item.height > 0.6
+                                ? 'Di atas MSL (Pasang)'
+                                : item.height < 0.6
+                                ? 'Di bawah MSL (Surut)'
+                                : 'Tepat di Garis MSL'}
+                            </span>
+                          </p>
+                          <p
+                            className={`font-semibold ${
+                              item.fishActivity === 'SANGAT AKTIF'
+                                ? 'text-emerald-400'
+                                : item.fishActivity === 'AKTIF'
+                                ? 'text-cyan-300'
+                                : 'text-slate-400'
+                            }`}
+                          >
+                            🐟 {item.fishActivity}: {item.fishNote}
+                          </p>
+                        </div>
+                      );
+                    }}
+                  />
+                  <ReferenceLine
+                    y={0.6}
+                    stroke="#e11d48"
+                    strokeWidth={2}
+                    strokeDasharray="4 3"
+                  />
+                  <Bar
+                    dataKey="height"
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={22}
+                    className="cursor-pointer"
+                    onClick={(data) => {
+                      const payload = data?.payload as HourlyTidePoint | undefined;
+                      if (payload?.hour) {
+                        setSelectedHour(payload.hour);
+                      }
+                    }}
+                  >
+                    {day.hourly.map((entry) => {
+                      const isSelected = entry.hour === selectedHour;
+                      let fillColor = '#0284c7';
+                      if (entry.isRob) {
+                        fillColor = isSelected ? '#be123c' : '#f43f5e';
+                      } else if (isSelected) {
+                        fillColor = '#0369a1';
+                      }
+                      return (
+                        <Cell
+                          key={`cell-${entry.hour}`}
+                          fill={fillColor}
+                          stroke={isSelected ? '#0f172a' : 'none'}
+                          strokeWidth={isSelected ? 1.5 : 0}
+                        />
+                      );
+                    })}
+                    <LabelList
+                      dataKey="height"
+                      position="top"
+                      content={(props) => {
+                        const { x = 0, y = 0, width = 0, value, index = 0 } = props;
+                        const point = day.hourly[Number(index)];
+                        const isSelected = point?.hour === selectedHour;
+                        const cx = Number(x) + Number(width) / 2;
+                        const cy = Number(y) - 5;
+                        return (
+                          <text
+                            x={cx}
+                            y={cy}
+                            fill={
+                              isSelected
+                                ? '#0f172a'
+                                : point?.isRob
+                                ? '#be123c'
+                                : '#334155'
+                            }
+                            textAnchor="middle"
+                            fontSize={10.5}
+                            fontWeight={isSelected || point?.isRob ? 800 : 600}
+                            className="tabular-nums select-none"
+                          >
+                            {value}
+                          </text>
+                        );
+                      }}
+                    />
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
-          <p className="text-[11px] text-slate-500 mt-2 text-center sm:text-left">
-            Ketuk batang grafik atau kotak jam di bawah untuk melihat detail kondisi air tiap jam.
-          </p>
+
+          <div className="flex items-center justify-between gap-2 mt-2 text-[11px] text-slate-500">
+            <span>
+              Ketuk batang grafik atau kotak jam di bawah untuk detail kondisi air.
+            </span>
+            {isMobile && (
+              <span className="inline-flex items-center gap-1 font-semibold text-sky-700 shrink-0">
+                <MoveHorizontal className="w-3.5 h-3.5" />
+                Geser grafik
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Panel Radar Aktivitas Ikan & Jam Potensial Mancing */}
